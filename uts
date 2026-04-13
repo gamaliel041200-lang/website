@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Keamanan Terintegrasi</title>
+    <style>
+        /* --- Bagian CSS (Desain) --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #e9ecef;
+            margin: 0;
+            padding: 20px;
+            color: #343a40;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            margin: 0;
+            color: #212529;
+        }
+        .header p {
+            margin: 5px 0 0 0;
+            color: #6c757d;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 1000px;
+            margin: auto;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+        h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+            border-bottom: 2px solid #f8f9fa;
+            padding-bottom: 10px;
+            color: #495057;
+        }
+        /* Status Indikator */
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f1f3f5;
+        }
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        .safe { background-color: #d4edda; color: #155724; }
+        .alert { background-color: #f8d7da; color: #721c24; box-shadow: 0 0 10px rgba(220, 53, 69, 0.5); }
+        
+        /* Tombol */
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.95rem;
+            transition: 0.2s;
+        }
+        .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+        .btn:active { transform: translateY(1px); }
+        .btn-pir { background-color: #0d6efd; color: white; }
+        .btn-getaran { background-color: #fd7e14; color: white; }
+        .btn-ips { background-color: #dc3545; color: white; }
+        .btn-reset { background-color: #6c757d; color: white; margin-top: 20px; }
+        
+        /* Kamera & Log */
+        .camera-view {
+            width: 100%;
+            height: 200px;
+            background-color: #212529;
+            color: #20c997;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 6px;
+            font-family: 'Courier New', Courier, monospace;
+            text-align: center;
+            padding: 15px;
+            box-sizing: border-box;
+            border: 2px solid #343a40;
+        }
+        .log-container {
+            height: 200px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+            font-size: 0.9rem;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .log-entry {
+            background: white;
+            padding: 10px;
+            border-radius: 4px;
+            border-left: 4px solid #0d6efd;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            animation: fadeIn 0.3s ease-in;
+        }
+        .log-entry.danger { border-left-color: #dc3545; }
+        .log-entry.warning { border-left-color: #fd7e14; }
+        .time { font-weight: bold; color: #495057; font-size: 0.8rem; display: block; margin-bottom: 3px; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .dashboard { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Dashboard Keamanan Terintegrasi</h1>
+        <p>Sistem Pemantauan Fisik (IoT) & Jaringan (IPS)</p>
+    </div>
+
+    <div class="dashboard">
+        <div class="card">
+            <h2>Status Sensor & Jaringan</h2>
+            <div class="status-item">
+                <span>Sensor PIR (Gerak)</span>
+                <span id="status-pir" class="status-badge safe">AMAN</span>
+            </div>
+            <div class="status-item">
+                <span>Sensor Getaran (Fisik)</span>
+                <span id="status-getaran" class="status-badge safe">AMAN</span>
+            </div>
+            <div class="status-item">
+                <span>Network IPS (Jaringan)</span>
+                <span id="status-ips" class="status-badge safe">AMAN</span>
+            </div>
+
+            <h2 style="margin-top: 30px;">Panel Simulasi</h2>
+            <button class="btn btn-pir" onclick="triggerPIR()">Simulasi Gerakan (PIR)</button>
+            <button class="btn btn-getaran" onclick="triggerGetaran()">Simulasi Pembobolan (Getaran)</button>
+            <button class="btn btn-ips" onclick="triggerIPS()">Simulasi Serangan (IPS)</button>
+            <button class="btn btn-reset" onclick="resetSystem()">Reset Sistem</button>
+        </div>
+
+        <div class="card">
+            <h2>Modul Kamera (Visual)</h2>
+            <div class="camera-view">
+                <video id="video" width="100%" height="100%" autoplay playsinline style="object-fit: cover; display: none;"></video>
+                <div id="camera-placeholder">STANDBY<br>Menunggu Trigger Sensor...</div>
+            </div>
+            <h2 style="margin-top: 30px;">Log Notifikasi (Telegram Sync)</h2>
+            <div id="log-box" class="log-container">
+                </div>
+        </div>
+    </div>
+
+    <script>
+       // --- Bagian JavaScript: Logika Deteksi Otomatis ---
+
+const video = document.getElementById('video');
+const placeholder = document.getElementById('camera-placeholder');
+const statusPIR = document.getElementById('status-pir');
+const statusGetaran = document.getElementById('status-getaran');
+const logBox = document.getElementById('log-box');
+
+let lastFrameData = null;
+let isMonitoring = false;
+
+// 1. Fungsi untuk Log Notifikasi
+function addLog(message, type) {
+    const logEntry = document.createElement('div');
+    const now = new Date().toLocaleTimeString('id-ID');
+    logEntry.className = `log-entry ${type}`;
+    logEntry.innerHTML = `<span class="time">${now} WIB</span> ${message}`;
+    logBox.prepend(logEntry);
+}
+
+// 2. Fungsi Mengaktifkan Sensor Getaran (Akselerometer HP)
+function enableVibrationSensor() {
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        // Izin khusus untuk pengguna iPhone (iOS)
+        DeviceMotionEvent.requestPermission()
+            .then(permissionState => {
+                if (permissionState === 'granted') {
+                    window.addEventListener('devicemotion', handleMotion);
+                }
+            });
+    } else {
+        // Untuk Android atau browser PC yang mendukung
+        window.addEventListener('devicemotion', handleMotion);
+    }
+}
+
+function handleMotion(event) {
+    const acc = event.accelerationIncludingGravity;
+    if (!acc) return;
+
+    // Menghitung total guncangan
+    const totalMovement = Math.abs(acc.x) + Math.abs(acc.y) + Math.abs(acc.z);
+
+    // Jika guncangan/getaran keras (threshold > 25)
+    if (totalMovement > 25 && statusGetaran.textContent === 'AMAN') {
+        statusGetaran.textContent = 'BAHAYA';
+        statusGetaran.className = 'status-badge alert';
+        addLog('OTOMATIS: Getaran keras terdeteksi pada perangkat!', 'danger');
+        
+        // Reset status setelah 3 detik
+        setTimeout(() => {
+            statusGetaran.textContent = 'AMAN';
+            statusGetaran.className = 'status-badge safe';
+        }, 3000);
+    }
+}
+
+// 3. Fungsi Deteksi Gerakan Visual (Kamera)
+async function startMonitoring() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+        video.style.display = 'block';
+        placeholder.style.display = 'none';
+        isMonitoring = true;
+        
+        enableVibrationSensor(); // Aktifkan sensor getar
+        detectMotionLoop();      // Mulai cek gerakan
+        
+        addLog("Sistem Aktif: Memantau Gerakan & Getaran...", "success");
+    } catch (err) {
+        alert("Gagal mengakses kamera atau sensor. Pastikan menggunakan HTTPS atau localhost.");
+    }
+}
+
+function detectMotionLoop() {
+    if (!isMonitoring) return;
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = video.videoWidth / 8; 
+    canvas.height = video.videoHeight / 8;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    const currentFrameData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+    if (lastFrameData) {
+        let diff = 0;
+        for (let i = 0; i < currentFrameData.length; i += 4) {
+            // Menghitung perbedaan warna antar frame
+            diff += Math.abs(currentFrameData[i] - lastFrameData[i]);
+        }
+        
+        // Jika perbedaan pixel cukup besar (gerakan terdeteksi)
+        if (diff > (canvas.width * canvas.height * 25)) {
+            if (statusPIR.textContent === 'AMAN') {
+                statusPIR.textContent = 'TERDETEKSI';
+                statusPIR.className = 'status-badge alert';
+                addLog('OTOMATIS: Gerakan terdeteksi di area pengawasan!', 'warning');
+                
+                setTimeout(() => {
+                    statusPIR.textContent = 'AMAN';
+                    statusPIR.className = 'status-badge safe';
+                }, 3000);
+            }
+        }
+    }
+    lastFrameData = currentFrameData;
+    setTimeout(detectMotionLoop, 100); // Scan setiap 0.1 detik
+}
+
+// 4. Tombol Reset
+function resetSystem() {
+    isMonitoring = false;
+    if (video.srcObject) {
+        video.srcObject.getTracks().forEach(track => track.stop());
+    }
+    video.style.display = 'none';
+    placeholder.style.display = 'block';
+    
+    statusPIR.textContent = 'AMAN';
+    statusPIR.className = 'status-badge safe';
+    statusGetaran.textContent = 'AMAN';
+    statusGetaran.className = 'status-badge safe';
+    
+    addLog('Sistem dinonaktifkan oleh Admin.', '');
+}
+
+// Tambahan fungsi untuk tombol manual agar tidak error
+function triggerPIR() { startMonitoring(); }
+function triggerGetaran() { startMonitoring(); }
+function triggerIPS() { addLog('IPS: Serangan diblokir!', 'danger'); }
+    </script>
+</body>
+</html>
